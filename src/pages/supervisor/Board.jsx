@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Dropdown from '../../components/Dropdown.jsx';
@@ -37,7 +38,7 @@ function BoardCheckout() {
   async function checkout(e) {
     e.preventDefault();
     const body = { room: room.trim() };
-    if (at) body.at = istInputToApi(at);                    // a blank time is left out, as a form would
+    if (at) body.at = istInputToApi(at);
     if (arrival) body.arrivalAt = istInputToApi(arrival);
     setAnswer(await post('/checkouts', body));
   }
@@ -117,6 +118,7 @@ function RoomDrawer({ no, onClose }) {
               {room.assignedTo && <div><dt>On it</dt><dd>{room.assignedTo}</dd></div>}
               {room.sinceMinutes != null && <div><dt>For</dt><dd className="mono">{room.sinceMinutes} min</dd></div>}
             </dl>
+            {room.state === 'dirty' && <p className="drawer-empty">Dirty. <Link to={`/supervisor/work?room=${room.no}`}>Assign it on Work</Link>.</p>}
           </>
         )}
       </aside>
