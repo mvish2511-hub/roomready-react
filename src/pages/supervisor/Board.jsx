@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Dropdown from '../../components/Dropdown.jsx';
@@ -82,7 +81,6 @@ function BoardCheckout() {
  * ✕, Esc or a click outside closes it, and the focus goes back to the door that opened it.
  */
 function RoomDrawer({ no, onClose }) {
-  const { told } = useApp();
   const answer = useGet(`/properties/${PROPERTY.slug}/rooms/${no}`);
   const closeRef = useRef(null);
 
@@ -98,8 +96,6 @@ function RoomDrawer({ no, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // the last clean of this room, as the Finish answer stamped it: stored once, never recomputed
-  const clean = told.cleans.filter((c) => c.room === no).at(-1) ?? null;
   const room = answer.status === 200 ? answer.body : null;
   const name = room && STATES.find((s) => s.id === room.state)?.name;
   return (
@@ -120,7 +116,6 @@ function RoomDrawer({ no, onClose }) {
               <div><dt>State</dt><dd className={`state-word is-${room.state}`}>{name}</dd></div>
               {room.assignedTo && <div><dt>On it</dt><dd>{room.assignedTo}</dd></div>}
               {room.sinceMinutes != null && <div><dt>For</dt><dd className="mono">{room.sinceMinutes} min</dd></div>}
-              {clean && <div><dt>Last clean</dt><dd className="mono">{clean.minutes} min</dd></div>}
             </dl>
             {room.state === 'dirty' && <p className="drawer-empty">Dirty. <Link to={`/supervisor/work?room=${room.no}`}>Assign it on Work</Link>.</p>}
           </>
@@ -136,6 +131,7 @@ function RoomDrawer({ no, onClose }) {
  * backend refuses shows its refusal.
  */
 export default function Board() {
+  const { told } = useApp();
   const [params, setParams] = useSearchParams();
   const [selected, setSelected] = useState(null);
 
@@ -155,6 +151,9 @@ export default function Board() {
   const shown = answer.status === 200 ? answer.body.rooms : [];
   const count = (s) => all.filter((r) => r.state === s).length;
   const staff = staffAnswer.status === 200 ? staffAnswer.body.housekeepers : null;
+  // of the rooms made ready for a known guest, how many before the guest (the margins the answers gave)
+  const margins = told.ready.filter((r) => r.margin !== null).map((r) => r.margin);
+  const onTime = { known: margins.length, early: margins.filter((m) => m >= 0).length };
 
   function setFilter(name, value) {
     const next = new URLSearchParams(params);
@@ -180,7 +179,7 @@ export default function Board() {
           <div className={`stat${everything.body.dirty ? ' is-alert' : ''}`}><span className="stat-label">Dirty</span><strong className="stat-value">{everything.body.dirty}</strong><span className="stat-note">waiting for a housekeeper</span></div>
           <div className="stat"><span className="stat-label">Being cleaned</span><strong className="stat-value">{count('assigned') + count('cleaning')}</strong><span className="stat-note">assigned or cleaning</span></div>
           <div className="stat"><span className="stat-label">To inspect</span><strong className="stat-value">{count('toinspect')}</strong><span className="stat-note">somebody else signs off</span></div>
-          <div className="stat"><span className="stat-label">On time</span><strong className="stat-value is-free">—</strong><span className="stat-note">once a room is ready for a known guest</span></div>
+          <div className="stat"><span className="stat-label">On time</span><strong className="stat-value is-free">{onTime.known ? `${onTime.early} of ${onTime.known}` : '—'}</strong><span className="stat-note">{onTime.known ? 'ready before their guest' : 'once a room is ready for a known guest'}</span></div>
         </div>
       )}
 
